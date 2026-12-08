@@ -1,0 +1,11 @@
+# Healthcare GenAI Data Platform (local development)
+Synthetic data only. Needs Python 3.10+, no extra packages.
+
+    python -m pipeline.run                 # sample data (use python3 on macOS/Linux)
+    python -m pipeline.run path/to/sources # your Synthea CSVs
+    python -m unittest discover -s tests
+    python -m genai.agent
+
+Optional AI: set GEMINI_API_KEY (and GEMINI_MODEL) in the terminal.
+PowerShell: $env:GEMINI_API_KEY="..."   macOS/Linux: export GEMINI_API_KEY=...
+Only aggregated Gold rows and your question are sent to the model.

@@ -1,0 +1,4 @@
+{"version":"0.2.0","configurations":[
+ {"name":"Pipeline","type":"debugpy","request":"launch","module":"pipeline.run","cwd":"${workspaceFolder}"},
+ {"name":"Web app","type":"debugpy","request":"launch","module":"uvicorn","args":["app.main:app","--reload","--env-file",".env"],"cwd":"${workspaceFolder}"}
+]}

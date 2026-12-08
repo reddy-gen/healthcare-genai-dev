@@ -1,0 +1,11 @@
+{
+  "project": "Healthcare GenAI Data Platform (local dev)",
+  "tables": {
+    "patients": ["id","birthdate","gender","city","state"],
+    "encounters": ["id","start","stop","patient","provider","payer","encounterclass","total_claim_cost"],
+    "conditions": ["patient","encounter","code","description","start"],
+    "providers": ["id","speciality","state"],
+    "payers": ["id","name"],
+    "procedures": ["patient","encounter","code","description","base_cost"]
+  }
+}

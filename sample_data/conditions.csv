@@ -1,0 +1,4 @@
+START,PATIENT,ENCOUNTER,CODE,DESCRIPTION
+2026-01-01,p1,e1,c1,Pneumonia
+2026-01-20,p1,e2,c1,Pneumonia
+2026-02-10,p2,e3,c2,Hypertension

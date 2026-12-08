@@ -1,0 +1,6 @@
+lake/
+__pycache__/
+.env
+*.csv
+!sample_data/*.csv
+.venv/
