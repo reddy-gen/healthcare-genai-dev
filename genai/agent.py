@@ -1,47 +1,141 @@
-"""Agent: picks a safe tool, reads Gold aggregates only, then explains them."""
-import json, os, sqlite3, urllib.request
+
+"""Agent: selects a SQL tool, reads Gold data, and explains results."""
+
+import json
+import os
+import sqlite3
+import urllib.request
 from pathlib import Path
 
 DB = Path(__file__).resolve().parent.parent / "lake" / "warehouse.db"
+
 TOOLS = {
- "readmission": "SELECT * FROM gold_readmission_30d",
- "cost": "SELECT * FROM gold_cost_by_condition ORDER BY cost DESC LIMIT 10",
- "utilization": "SELECT * FROM gold_utilization_monthly ORDER BY month DESC LIMIT 24",
+    "readmission": """
+        SELECT * FROM gold_readmission_30d
+    """,
+
+    "cost": """
+        SELECT * FROM gold_cost_by_condition
+        ORDER BY cost DESC LIMIT 10
+    """,
+
+    "utilization": """
+        SELECT * FROM gold_utilization_monthly
+        ORDER BY month DESC LIMIT 24
+    """,
+
+    "inpatient_summary": """
+        SELECT
+            COUNT(*) AS inpatient_encounters,
+            ROUND(
+                COALESCE(SUM(CAST(total_claim_cost AS REAL)), 0),
+                2
+            ) AS total_cost
+        FROM fact_encounters
+        WHERE LOWER(encounterclass) = 'inpatient'
+    """
 }
 
+
 def llm(prompt):
-    key = os.getenv("GEMINI_API_KEY")
-    if not key:
-        return None
-    model = os.getenv("GEMINI_MODEL", "gemini-3.1-flash-lite")
+    body = {
+        "model": os.getenv("OLLAMA_MODEL", "llama3.2:3b"),
+        "prompt": prompt,
+        "stream": False
+    }
+
     req = urllib.request.Request(
-        f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-        data=json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode(),
-        headers={"Content-Type": "application/json", "x-goog-api-key": key})
+        "http://localhost:11434/api/generate",
+        data=json.dumps(body).encode(),
+        headers={"Content-Type": "application/json"}
+    )
+
     try:
-        with urllib.request.urlopen(req, timeout=30) as r:
-            return json.load(r)["candidates"][0]["content"]["parts"][0]["text"].strip()
-    except (OSError, KeyError, IndexError, ValueError) as e:
-        print("LLM unavailable:", e)
+        with urllib.request.urlopen(req, timeout=300) as response:
+            return json.load(response)["response"].strip()
+
+    except (OSError, KeyError, ValueError) as error:
+        print("LLM unavailable:", error)
         return None
 
+
 def choose(question):
-    pick = llm(f"Reply with one word from {list(TOOLS)} or none. Question: {question}")
+    q = question.lower()
+
+    # Deterministic selection for inpatient analytics
+    if "inpatient" in q and any(
+        word in q for word in (
+            "cost", "total", "how many", "count", "encounter"
+        )
+    ):
+        return "inpatient_summary"
+
+    # Deterministic selection for readmission questions
+    if "readmission" in q or "readmitted" in q:
+        return "readmission"
+
+    # Deterministic selection for monthly utilization
+    if any(word in q for word in ("utilization", "monthly", "trend")):
+        return "utilization"
+
+    # Deterministic selection for condition-related costs
+    if "cost" in q and "condition" in q:
+        return "cost"
+
+    # Use LLM for questions not covered by the rules
+    pick = llm(
+        f"Reply with exactly one tool name from {list(TOOLS)} "
+        f"or none. Question: {question}"
+    )
+
     if pick:
-        return pick.lower() if pick.lower() in TOOLS else None
-    return next((t for t in TOOLS if t[:5] in question.lower()), None)
+        selected = pick.strip().lower().strip("`'\".,:;")
+        if selected in TOOLS:
+            return selected
+
+    return None
+
 
 def answer(question):
     tool = choose(question)
+
     if not tool:
-        return "I can answer about readmission, cost or utilization."
+        return "I can answer about inpatient analytics, readmission, cost or utilization."
+
     if not DB.exists():
         return "Run the pipeline first."
+
     db = sqlite3.connect(DB)
     db.row_factory = sqlite3.Row
-    rows = [dict(r) for r in db.execute(TOOLS[tool])]
-    db.close()
-    return llm(f"Answer using only this data: {json.dumps(rows)}\nQuestion: {question}") or json.dumps(rows, indent=2)
+
+    try:
+        rows = [
+            dict(row)
+            for row in db.execute(TOOLS[tool])
+        ]
+    finally:
+        db.close()
+
+    prompt = f"""
+    Answer the user's question using ONLY the SQL results below.
+
+    Selected SQL tool: {tool}
+
+    SQL results:
+    {json.dumps(rows)}
+
+    Question: {question}
+
+    Instructions:
+    - Include the actual numerical results.
+    - Do not invent information.
+    - Do not invent a currency symbol.
+    - If a value is zero, report zero.
+    - Explain the result in simple language.
+    """
+
+    return llm(prompt) or json.dumps(rows, indent=2)
+
 
 if __name__ == "__main__":
     while (q := input("Ask (blank to exit): ").strip()):
