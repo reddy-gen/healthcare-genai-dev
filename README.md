@@ -9,3 +9,5 @@ Synthetic data only. Needs Python 3.10+, no extra packages.
 Optional AI: set GEMINI_API_KEY (and GEMINI_MODEL) in the terminal.
 PowerShell: $env:GEMINI_API_KEY="..."   macOS/Linux: export GEMINI_API_KEY=...
 Only aggregated Gold rows and your question are sent to the model..
+
+Deployment: Hosted on Render using Docker.
