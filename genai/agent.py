@@ -116,6 +116,23 @@ def answer(question):
     finally:
         db.close()
 
+
+        # Return SQL results directly for inpatient analytics.
+        # Do not let the LLM modify numerical values.
+        
+    if tool == "inpatient_summary":
+        if not rows:
+            return "No inpatient encounter data found."
+
+        count = rows[0]["inpatient_encounters"]
+        total = rows[0]["total_cost"]
+
+        return (
+            f"There are {count} inpatient encounters. "
+            f"Their total claim cost is {total:,.2f}."
+        )
+
+    
     prompt = f"""
     Answer the user's question using ONLY the SQL results below.
 

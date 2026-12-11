@@ -45,7 +45,15 @@ def document_agent(question):
 
     return (
         agent.llm(
-            f"Answer only from this text: {best}\nQuestion: {question}"
+            f"""
+          Answer only the healthcare knowledge part of the question.
+          Do not calculate numbers or answer analytics questions.
+         Use only the following reference text:
+
+         {best}   
+
+          Question: {question} """
+                             
         )
         or best.strip()
     )
@@ -59,39 +67,40 @@ def answer(question):
         "how many", "total", "count", "number of",
         "cost", "rate", "trend", "monthly",
         "show", "top", "average", "inpatient",
-        "encounter", "readmission", "readmitted",
-        "utilization"
+        "encounter", "utilization"
     )
 
     document_keywords = (
-        "what is", "define", "meaning",
-        "explain", "describe"
+        "define", "meaning", "explain", "describe"
     )
 
     needs_data = any(keyword in q for keyword in data_keywords)
-    needs_document = any(keyword in q for keyword in document_keywords)
+
+    needs_document = (
+        any(keyword in q for keyword in document_keywords)
+        or ("what is" in q and not needs_data)
+    )
 
     parts = []
     used = []
 
-    # Numerical and analytics questions go to the Data Agent.
-    if needs_data:
-        parts.append(agent.answer(question))
-        used.append("data")
-
-    # Definition and knowledge questions go to the Document Agent.
-    elif needs_document:
+    # Call Document Agent only once.
+    if needs_document:
         found = document_agent(question)
 
         if found:
-            parts.append(found)
+            parts.append("Healthcare definition:\n" + found)
             used.append("document")
-        else:
-            parts.append(
-                "I couldn't find relevant information in the knowledge documents."
-            )
 
-    else:
+    # Call Data Agent only once.
+    if needs_data:
+        parts.append(
+            "Healthcare analytics:\n" + agent.answer(question)
+        )
+        used.append("data")
+
+    # Fallback for questions that match neither category.
+    if not parts:
         parts.append(agent.answer(question))
         used.append("data")
 
