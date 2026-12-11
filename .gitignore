@@ -4,3 +4,5 @@ __pycache__/
 *.csv
 !sample_data/*.csv
 .venv/
+.vscode/settings.json
+Dockerfile.save
