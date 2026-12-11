@@ -1,5 +1,12 @@
+
 .env
-.venv
-lake
-__pycache__
-.git
+.venv/
+__pycache__/
+*.py[cod]
+.git/
+.github/
+.vscode/
+lake/
+*.save
+*.log
+.DS_Store
