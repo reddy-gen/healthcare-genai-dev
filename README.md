@@ -14,3 +14,11 @@ Deployment: Hosted on Render using Docker.
 ## CI/CD Learning
 
 This project uses GitHub Actions for automated testing and Docker builds.
+## Health Check
+
+The `/health` endpoint checks whether the application is running.
+
+Example:
+- URL: `/health`
+- Method: `GET`
+- Expected response: `{"status":"ok"}`
