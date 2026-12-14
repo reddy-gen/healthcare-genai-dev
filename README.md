@@ -11,3 +11,6 @@ PowerShell: $env:GEMINI_API_KEY="..."   macOS/Linux: export GEMINI_API_KEY=...
 Only aggregated Gold rows and your question are sent to the model..
 
 Deployment: Hosted on Render using Docker.
+## CI/CD Learning
+
+This project uses GitHub Actions for automated testing and Docker builds.
