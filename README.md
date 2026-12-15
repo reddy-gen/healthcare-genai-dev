@@ -22,3 +22,14 @@ Example:
 - URL: `/health`
 - Method: `GET`
 - Expected response: `{"status":"ok"}`
+
+## API Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/` | Returns basic application information |
+| GET | `/health` | Checks application health |
+| POST | `/ask` | Accepts a question and returns an answer |
+| GET | `/metrics` | Returns healthcare dashboard metrics |
+
+API documentation is available at `/docs`.
